@@ -1,0 +1,112 @@
+-- 1. Funds per fund house
+SELECT fund_house, COUNT(*) AS funds FROM dim_fund GROUP BY fund_house ORDER BY funds DESC;
+              fund_house  funds
+         SBI Mutual Fund      5
+         Nippon India MF      5
+     ICICI Prudential MF      5
+        HDFC Mutual Fund      5
+       Kotak Mahindra MF      4
+        Axis Mutual Fund      4
+         UTI Mutual Fund      3
+          Mirae Asset MF      3
+         DSP Mutual Fund      3
+Aditya Birla Sun Life MF      3
+
+-- 2. Average NAV per month (first fund in table)
+SELECT substr(date,1,7) AS month, ROUND(AVG(nav),2) AS avg_nav FROM fact_nav WHERE amfi_code = (SELECT amfi_code FROM dim_fund LIMIT 1) GROUP BY month ORDER BY month LIMIT 12;
+  month  avg_nav
+2022-01    55.09
+2022-02    52.48
+2022-03    50.84
+2022-04    52.04
+2022-05    51.89
+2022-06    52.68
+2022-07    52.69
+2022-08    53.77
+2022-09    56.55
+2022-10    57.88
+2022-11    60.85
+2022-12    61.35
+
+-- 3. Transactions by state
+SELECT state, COUNT(*) AS n, SUM(amount_inr) AS total_inr FROM fact_transactions GROUP BY state ORDER BY total_inr DESC;
+         state    n  total_inr
+        Punjab 2965  315780459
+    Tamil Nadu 2806  315177237
+Madhya Pradesh 2931  308312493
+     Rajasthan 2577  298645822
+       Gujarat 2780  298358940
+   West Bengal 2748  297182514
+     Telangana 2718  290219284
+         Delhi 2677  289633404
+ Uttar Pradesh 2695  285368873
+       Haryana 2736  279634354
+     Karnataka 2621  273753570
+   Maharashtra 2524  269513480
+
+-- 4. Funds with expense ratio < 1%
+SELECT scheme_name, expense_ratio_pct FROM dim_fund WHERE expense_ratio_pct < 1 ORDER BY expense_ratio_pct;
+                                         scheme_name  expense_ratio_pct
+Nippon India Gilt Securities Fund - Regular - Growth               0.55
+        HDFC Short Term Debt Fund - Regular - Growth               0.56
+                Kotak Liquid Fund - Regular - Growth               0.60
+            SBI Bluechip Fund - Direct Plan - Growth               0.66
+           SBI Small Cap Fund - Direct Plan - Growth               0.72
+       Nippon India Large Cap Fund - Direct - Growth               0.72
+            ICICI Pru Liquid Fund - Regular - Growth               0.74
+                Axis Bluechip Fund - Direct - Growth               0.75
+        SBI Magnum Gilt Fund - Regular Plan - Growth               0.77
+   HDFC Mid-Cap Opportunities Fund - Direct - Growth               0.78
+                 ABSL Liquid Fund - Regular - Growth               0.79
+           ICICI Pru Bluechip Fund - Direct - Growth               0.80
+                      Nippon India ETF Nifty 50 BeES               0.89
+            HDFC Top 100 Fund - Direct Plan - Growth               0.92
+
+-- 5. Transaction type split
+SELECT transaction_type, COUNT(*) AS n, SUM(amount_inr) AS total_inr FROM fact_transactions GROUP BY transaction_type;
+transaction_type     n  total_inr
+         Lumpsum  8095 2059821448
+      Redemption  4967 1244525491
+             SIP 19716  217233491
+
+-- 6. Average SIP amount by age group
+SELECT age_group, ROUND(AVG(amount_inr),0) AS avg_sip FROM fact_transactions WHERE transaction_type='SIP' GROUP BY age_group ORDER BY age_group;
+age_group  avg_sip
+    18-25  10953.0
+    26-35  10987.0
+    36-45  10886.0
+    46-55  11137.0
+      56+  11575.0
+
+-- 7. T30 vs B30 total invested
+SELECT city_tier, SUM(amount_inr) AS total_inr FROM fact_transactions GROUP BY city_tier;
+city_tier  total_inr
+      B30 1202325640
+      T30 2319254790
+
+-- 8. Top 5 funds by transaction value
+SELECT d.scheme_name, SUM(t.amount_inr) AS total_inr FROM fact_transactions t JOIN dim_fund d ON d.amfi_code = t.amfi_code GROUP BY d.scheme_name ORDER BY total_inr DESC LIMIT 5;
+                                          scheme_name  total_inr
+           UTI Nifty 50 Index Fund - Regular - Growth  100374918
+Mirae Asset Emerging Bluechip Fund - Regular - Growth   99482585
+                  Axis Midcap Fund - Regular - Growth   97384474
+               Axis Small Cap Fund - Regular - Growth   96970660
+            SBI Bluechip Fund - Regular Plan - Growth   95041213
+
+-- 9. Date range of NAV data per fund (first 5)
+SELECT amfi_code, MIN(date) AS first_date, MAX(date) AS last_date, COUNT(*) AS rows_ FROM fact_nav GROUP BY amfi_code LIMIT 5;
+amfi_code          first_date           last_date  rows_
+   100016 2022-01-03 00:00:00 2026-05-29 00:00:00   1150
+   100025 2022-01-03 00:00:00 2026-05-29 00:00:00   1150
+   100033 2022-01-03 00:00:00 2026-05-29 00:00:00   1150
+   101206 2022-01-03 00:00:00 2026-05-29 00:00:00   1150
+   101207 2022-01-03 00:00:00 2026-05-29 00:00:00   1150
+
+-- 10. Funds by risk category
+SELECT risk_category, COUNT(*) AS funds FROM dim_fund GROUP BY risk_category;
+  risk_category  funds
+           High      8
+            Low      6
+       Moderate     16
+Moderately High      4
+      Very High      6
