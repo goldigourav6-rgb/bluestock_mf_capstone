@@ -48,13 +48,23 @@ def wide_nav(nav):
 
 def benchmark_returns(name_contains="nifty 100"):
     """Daily returns of one benchmark index (falls back to Nifty 50)."""
+    import re
     b = pd.read_csv(RAW / "10_benchmark_indices.csv", parse_dates=["date"])
+
+    def squash(text):
+        """'NIFTY_100', 'Nifty 100 TRI' and 'nifty100' all become 'nifty100...'."""
+        return re.sub(r"[^a-z0-9]", "", str(text).lower())
+
+    names = b["index_name"].map(squash)
     for key in (name_contains, "nifty 50"):
-        sel = b[b["index_name"].str.lower().str.contains(key, na=False)
-                & ~b["index_name"].str.lower().str.contains("mid|small", na=False)]
+        k = squash(key)
+        sel = b[names.str.contains(k, na=False)
+                & ~names.str.contains("mid|small|next", na=False)]
         if len(sel):
+            print(f"  benchmark used: {sel['index_name'].iloc[0]}")
             return sel.set_index("date")["close_value"].sort_index().pct_change().dropna()
-    raise ValueError("No Nifty 100 / Nifty 50 rows found in 10_benchmark_indices.csv")
+    raise ValueError("No Nifty 100 / Nifty 50 rows found. Index names in the file: "
+                     + ", ".join(sorted(b["index_name"].astype(str).unique())))
 
 
 def find_col(df, *keywords):
